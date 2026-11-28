@@ -42,6 +42,9 @@ const calcPnl = (exposure, changePct) => exposure * changePct / 100;
 
 const RISK_MEDIUM_MIN = 45;
 const RISK_HIGH_MIN = 70;
+// Extra risk points for the currencies flagged as more volatile in the sample data.
+const CURRENCY_RISK_BIAS = { GBP: 8, USD: 3 };
+const getCurrencyRisk = (code, changePct) => Math.min(100, Math.round(18 + Math.abs(changePct) * 3 + (CURRENCY_RISK_BIAS[code] || 0)));
 const getRiskLevel = (value) => (value >= RISK_HIGH_MIN ? "High" : value >= RISK_MEDIUM_MIN ? "Medium" : "Low");
 
 const signedMoney = (value, currency = "INR") => `${value >= 0 ? "+" : "−"}${money(Math.abs(value), currency)}`;
@@ -171,7 +174,7 @@ function ExposureTable({ scenario, baseCurrency }) {
           {currencies.map((item) => {
             const change = scenario[item.code] || 0;
             const pnl = calcPnl(item.exposure, change);
-            const currencyRisk = Math.min(100, Math.round(18 + Math.abs(change) * 3 + (item.code === "GBP" ? 8 : item.code === "USD" ? 3 : 0)));
+            const currencyRisk = getCurrencyRisk(item.code, change);
             const riskLabel = getRiskLevel(currencyRisk);
             return <tr key={item.code}>
               <td><span className="table-flag">{item.flag}</span><b>{item.code}</b></td>

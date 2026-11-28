@@ -21,6 +21,8 @@ const rateHistory = [
 ];
 
 const DEFAULT_SCENARIO = { USD: 5, EUR: -3, GBP: 8, JPY: -2, AUD: 4 };
+const SCENARIO_MIN = -20;
+const SCENARIO_MAX = 20;
 const STORAGE_KEYS = {
   baseCurrency: "treasury-base-currency",
   compactMode: "treasury-compact-mode"
@@ -34,6 +36,9 @@ const money = (value, currency = "INR") => new Intl.NumberFormat("en-IN", {
 }).format(value / (inrPerUnit[currency] || 1));
 // Rates below 1 (like JPY) need 3 decimals, the rest use 2.
 const formatRate = (value, baseRate = value) => value.toFixed(baseRate < 1 ? 3 : 2);
+
+// P&L = INR-equivalent exposure x scenario change (in %).
+const calcPnl = (exposure, changePct) => exposure * changePct / 100;
 
 const RISK_MEDIUM_MIN = 45;
 const RISK_HIGH_MIN = 70;
@@ -165,7 +170,7 @@ function ExposureTable({ scenario, baseCurrency }) {
         <tbody>
           {currencies.map((item) => {
             const change = scenario[item.code] || 0;
-            const pnl = item.exposure * change / 100;
+            const pnl = calcPnl(item.exposure, change);
             const currencyRisk = Math.min(100, Math.round(18 + Math.abs(change) * 3 + (item.code === "GBP" ? 8 : item.code === "USD" ? 3 : 0)));
             const riskLabel = getRiskLevel(currencyRisk);
             return <tr key={item.code}>
@@ -196,8 +201,8 @@ function ScenarioPanel({ scenario, setScenario }) {
             <strong>{item.code}</strong>
             <span className={`slider-value ${value < 0 ? "negative" : value > 0 ? "positive" : ""}`} style={{ "--slider-color": item.color }}>{value > 0 ? "+" : ""}{value}%</span>
           </div>
-          <input aria-label={`${item.code} FX scenario`} type="range" min="-20" max="20" step="1" value={value} style={{ "--slider-color": item.color }} onChange={(e) => setScenario((old) => ({ ...old, [item.code]: Number(e.target.value) }))} />
-          <div className="range-labels"><span>-20%</span><span>+20%</span></div>
+          <input aria-label={`${item.code} FX scenario`} type="range" min={SCENARIO_MIN} max={SCENARIO_MAX} step="1" value={value} style={{ "--slider-color": item.color }} onChange={(e) => setScenario((old) => ({ ...old, [item.code]: Number(e.target.value) }))} />
+          <div className="range-labels"><span>{SCENARIO_MIN}%</span><span>+{SCENARIO_MAX}%</span></div>
         </div>;
       })}
       <button className="reset-button" onClick={reset}>⟳ &nbsp; Reset Scenario</button>
@@ -289,7 +294,7 @@ function App() {
   }, [baseCurrency, compactMode]);
   const [selectedPair, setSelectedPair] = useState("USD");
   const totalExposure = useMemo(() => currencies.reduce((sum, item) => sum + item.exposure, 0), []);
-  const impact = currencies.reduce((sum, item) => sum + item.exposure * (scenario[item.code] || 0) / 100, 0);
+  const impact = currencies.reduce((sum, item) => sum + calcPnl(item.exposure, scenario[item.code] || 0), 0);
   const adjustedExposure = totalExposure + impact;
   const weightedVolatility = currencies.reduce((sum, item) => sum + item.exposure * Math.abs(scenario[item.code] || 0), 0) / totalExposure;
   const riskValue = Math.min(100, Math.round(25 + weightedVolatility * 2.3));

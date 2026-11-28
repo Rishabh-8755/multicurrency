@@ -32,6 +32,9 @@ const inrPerUnit = { INR: 1, USD: 83.45, EUR: 90.25, GBP: 105.60, JPY: 0.56, AUD
 const money = (value, currency = "INR") => new Intl.NumberFormat("en-IN", {
   style: "currency", currency, maximumFractionDigits: 0
 }).format(value / (inrPerUnit[currency] || 1));
+// Rates below 1 (like JPY) need 3 decimals, the rest use 2.
+const formatRate = (value, baseRate = value) => value.toFixed(baseRate < 1 ? 3 : 2);
+
 const RISK_MEDIUM_MIN = 45;
 const RISK_HIGH_MIN = 70;
 const getRiskLevel = (value) => (value >= RISK_HIGH_MIN ? "High" : value >= RISK_MEDIUM_MIN ? "Medium" : "Low");
@@ -102,20 +105,19 @@ function RateChart({ pair }) {
   }));
   const line = points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
   const area = `${line} L ${points[points.length - 1].x} ${height - bottom} L ${points[0].x} ${height - bottom} Z`;
-  const decimals = currency.rate < 1 ? 3 : 2;
   const ticks = Array.from({ length: 5 }, (_, index) => min + (max - min) * index / 4);
   return (
     <div className="chart-wrap">
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Simulated ${pair} INR rate history`}>
         {ticks.map((tick) => {
           const y = top + (max - tick) * (height - top - bottom) / (max - min);
-          return <g key={tick}><line x1={left} y1={y} x2={width - right} y2={y} className="grid-line" /><text x="2" y={y + 4} className="axis-label">{tick.toFixed(decimals)}</text></g>;
+          return <g key={tick}><line x1={left} y1={y} x2={width - right} y2={y} className="grid-line" /><text x="2" y={y + 4} className="axis-label">{formatRate(tick, currency.rate)}</text></g>;
         })}
         <path d={area} className="chart-area" />
         <path d={line} className="chart-line" />
         {points.map((point) => <g key={point.day}><circle cx={point.x} cy={point.y} r="4" className="chart-dot" /><text x={point.x} y={height - 7} textAnchor="middle" className="axis-label">{point.day}</text></g>)}
       </svg>
-      <div className="chart-tooltip"><span>Latest simulated rate</span><strong>{currency.rate.toFixed(decimals)} INR</strong></div>
+      <div className="chart-tooltip"><span>Latest simulated rate</span><strong>{formatRate(currency.rate)} INR</strong></div>
     </div>
   );
 }
@@ -170,7 +172,7 @@ function ExposureTable({ scenario, baseCurrency }) {
               <td><span className="table-flag">{item.flag}</span><b>{item.code}</b></td>
               <td className="muted-cell">{item.name}</td>
               <td>{money(item.exposure, baseCurrency)}</td>
-              <td>{(item.rate * (1 + change / 100)).toFixed(item.rate < 1 ? 3 : 2)}</td>
+              <td>{formatRate(item.rate * (1 + change / 100), item.rate)}</td>
               <td className={change > 0 ? "positive" : change < 0 ? "negative" : "muted-cell"}>{change > 0 ? "+" : ""}{change}%</td>
               <td><span className={`risk-pill ${riskLabel.toLowerCase()}`}>{riskLabel}</span></td>
               <td className={pnl >= 0 ? "positive" : "negative"}>{signedMoney(pnl, baseCurrency)}</td>

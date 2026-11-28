@@ -32,6 +32,10 @@ const inrPerUnit = { INR: 1, USD: 83.45, EUR: 90.25, GBP: 105.60, JPY: 0.56, AUD
 const money = (value, currency = "INR") => new Intl.NumberFormat("en-IN", {
   style: "currency", currency, maximumFractionDigits: 0
 }).format(value / (inrPerUnit[currency] || 1));
+const RISK_MEDIUM_MIN = 45;
+const RISK_HIGH_MIN = 70;
+const getRiskLevel = (value) => (value >= RISK_HIGH_MIN ? "High" : value >= RISK_MEDIUM_MIN ? "Medium" : "Low");
+
 const signedMoney = (value, currency = "INR") => `${value >= 0 ? "+" : "−"}${money(Math.abs(value), currency)}`;
 
 function Sidebar({ activePage, onNavigate }) {
@@ -118,7 +122,7 @@ function RateChart({ pair }) {
 
 function RiskGauge({ value }) {
   const safe = Math.max(0, Math.min(value, 100));
-  const label = safe >= 70 ? "High Risk" : safe >= 45 ? "Medium Risk" : "Low Risk";
+  const label = `${getRiskLevel(safe)} Risk`;
   const cx = 130, cy = 130, r = 90;
   const pt = (pct, radius = r) => {
     const a = Math.PI * (1 - pct / 100);
@@ -161,7 +165,7 @@ function ExposureTable({ scenario, baseCurrency }) {
             const change = scenario[item.code] || 0;
             const pnl = item.exposure * change / 100;
             const currencyRisk = Math.min(100, Math.round(18 + Math.abs(change) * 3 + (item.code === "GBP" ? 8 : item.code === "USD" ? 3 : 0)));
-            const riskLabel = currencyRisk >= 70 ? "High" : currencyRisk >= 45 ? "Medium" : "Low";
+            const riskLabel = getRiskLevel(currencyRisk);
             return <tr key={item.code}>
               <td><span className="table-flag">{item.flag}</span><b>{item.code}</b></td>
               <td className="muted-cell">{item.name}</td>
@@ -306,7 +310,7 @@ function App() {
           <StatCard kind="blue-card" icon="▤" title={`Total FX Exposure (${baseCurrency})`} value={money(totalExposure, baseCurrency)} note="INR-equivalent sample positions" />
           <StatCard kind="green-card" icon="▥" title={`Scenario Exposure (${baseCurrency})`} value={money(adjustedExposure, baseCurrency)} note="After scenario adjustments" />
           <StatCard kind="purple-card" icon="↗" title={`Scenario Impact (${baseCurrency})`} value={signedMoney(impact, baseCurrency)} note="Positive FX move benefits assumed assets" />
-          <StatCard kind="orange-card" icon="⚠" title="Overall Risk" value={`${Math.round(riskValue)}%`} note={riskValue >= 70 ? "High Risk" : riskValue >= 45 ? "Medium Risk" : "Low Risk"} />
+          <StatCard kind="orange-card" icon="⚠" title="Overall Risk" value={`${Math.round(riskValue)}%`} note={`${getRiskLevel(riskValue)} Risk`} />
         </section>}
 
         {(activePage === "Dashboard" || activePage === "Analytics" || activePage === "Risk Monitor") && <section className="middle-grid">
@@ -334,7 +338,7 @@ function App() {
             <div className="insight"><b className="insight-red">⌁</b><p>GBP has a high base exposure; use the scenario sliders to test its impact.</p></div>
             <div className="insight"><b className="insight-red">↓</b><p>EUR shows {scenario.EUR < 0 ? "negative" : scenario.EUR > 0 ? "positive" : "neutral"} scenario impact ({scenario.EUR}%).</p></div>
             <div className="insight"><b className="insight-green">↗</b><p>Total exposure {impact >= 0 ? "increased" : "decreased"} by {((Math.abs(impact) / totalExposure) * 100).toFixed(2)}% under current scenario.</p></div>
-            <div className="insight"><b className="insight-green">⬟</b><p>Portfolio {riskValue >= 70 ? "is approaching elevated" : "remains within acceptable"} risk limits ({Math.round(riskValue)}%).</p></div>
+            <div className="insight"><b className="insight-green">⬟</b><p>Portfolio {riskValue >= RISK_HIGH_MIN ? "is approaching elevated" : "remains within acceptable"} risk limits ({Math.round(riskValue)}%).</p></div>
           </article>
         </section>}
 

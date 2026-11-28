@@ -42,6 +42,15 @@ This is a **demo-only sign-in screen**. Enter any valid email address and a pass
 - The risk score is a simple illustrative weighted-volatility indicator, not a validated financial risk model or VaR calculation.
 - Rate-history movements and rates are illustrative/simulated; they are not live exchange rates.
 
+## Code notes
+
+- All app logic lives in `src/App.jsx`; styles are in `src/App.css`.
+- `DEFAULT_SCENARIO` holds the starting slider values and is used by every reset action.
+- `STORAGE_KEYS` lists the two localStorage keys used for the display currency and compact layout settings.
+- `getRiskLevel(value)` is the single place where a risk percentage becomes Low / Medium / High (Medium starts at 45, High at 70). The gauge, the exposure table, the KPI card and the insights panel all use it.
+- `inrPerUnit` and the `rate` field in `currencies` hold the same sample rates, so update both if a rate changes.
+- Run `npm run build` before submitting to confirm the project still compiles.
+
 ## Known limitations (important for the viva)
 
 - No backend, real user authentication, database, role permissions or server-side settings.

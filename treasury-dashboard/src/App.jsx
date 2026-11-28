@@ -20,6 +20,12 @@ const rateHistory = [
   { day: "Sun", changePct: 0 }
 ];
 
+const DEFAULT_SCENARIO = { USD: 5, EUR: -3, GBP: 8, JPY: -2, AUD: 4 };
+const STORAGE_KEYS = {
+  baseCurrency: "treasury-base-currency",
+  compactMode: "treasury-compact-mode"
+};
+
 // Exposure and scenario P&L are stored as INR-equivalent notionals. The selector
 // converts those values for display; market quotes remain quoted as INR per FX unit.
 const inrPerUnit = { INR: 1, USD: 83.45, EUR: 90.25, GBP: 105.60, JPY: 0.56, AUD: 54.20 };
@@ -173,7 +179,7 @@ function ExposureTable({ scenario, baseCurrency }) {
 }
 
 function ScenarioPanel({ scenario, setScenario }) {
-  const reset = () => setScenario({ USD: 5, EUR: -3, GBP: 8, JPY: -2, AUD: 4 });
+  const reset = () => setScenario(DEFAULT_SCENARIO);
   return (
     <div className="scenario-panel">
       {currencies.map((item) => {
@@ -259,20 +265,20 @@ function LoginScreen({ onLogin }) {
 }
 
 function App() {
-  const [scenario, setScenario] = useState({ USD: 5, EUR: -3, GBP: 8, JPY: -2, AUD: 4 });
+  const [scenario, setScenario] = useState(DEFAULT_SCENARIO);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loggedInEmail, setLoggedInEmail] = useState("");
   const [activePage, setActivePage] = useState("Dashboard");
   const [baseCurrency, setBaseCurrency] = useState(() => {
-    try { return localStorage.getItem("treasury-base-currency") || "INR"; } catch { return "INR"; }
+    try { return localStorage.getItem(STORAGE_KEYS.baseCurrency) || "INR"; } catch { return "INR"; }
   });
   const [compactMode, setCompactMode] = useState(() => {
-    try { return localStorage.getItem("treasury-compact-mode") === "true"; } catch { return false; }
+    try { return localStorage.getItem(STORAGE_KEYS.compactMode) === "true"; } catch { return false; }
   });
   useEffect(() => {
     try {
-      localStorage.setItem("treasury-base-currency", baseCurrency);
-      localStorage.setItem("treasury-compact-mode", String(compactMode));
+      localStorage.setItem(STORAGE_KEYS.baseCurrency, baseCurrency);
+      localStorage.setItem(STORAGE_KEYS.compactMode, String(compactMode));
     } catch { /* Local storage may be disabled; settings still work for this session. */ }
   }, [baseCurrency, compactMode]);
   const [selectedPair, setSelectedPair] = useState("USD");
@@ -352,7 +358,7 @@ function App() {
             </div>
             <div className="settings-row">
               <div><strong>Reset scenario sliders</strong><p>Restore the default simulated currency changes.</p></div>
-              <button type="button" className="reset-button settings-reset" onClick={() => setScenario({ USD: 5, EUR: -3, GBP: 8, JPY: -2, AUD: 4 })}>Reset scenario</button>
+              <button type="button" className="reset-button settings-reset" onClick={() => setScenario(DEFAULT_SCENARIO)}>Reset scenario</button>
             </div>
             <p className="settings-note">Selected display currency: <strong>{baseCurrency}</strong>. Exposure and scenario P&amp;L values convert using the bundled sample FX rates. Preferences are saved in this browser only; no settings are sent to a server.</p>
           </section>
